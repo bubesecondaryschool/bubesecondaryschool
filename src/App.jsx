@@ -1,6 +1,34 @@
 import React, { useState, useEffect, createContext, useContext, useMemo } from 'react';
 
-// Lightweight inline SVG icons (no external icon package required)
+const MAPS_URL = 'https://maps.app.goo.gl/NZmSRjJyxexiXQj56?g_st=atm';
+const SCHOOL_EMAIL = 'bubesecondaryschool@gmail.com';
+const DIRECTOR_EMAIL = 'mustafakasim0011@gmail.com';
+const DIRECTOR_PHONE = '+251936701400';
+
+const FONT_STYLESHEET_URL =
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap';
+const TAILWIND_CDN_URL = 'https://cdn.tailwindcss.com';
+
+const RESET_CSS = `
+  html, body, #root {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    background-color: #FAF8F3 !important;
+    color: #1F2933 !important;
+    text-align: left !important;
+  }
+  :where(button) {
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+`;
+
+// Lightweight inline SVG icons to avoid external icon bundle mismatches.
 const MapPin = ({ className = 'w-4 h-4' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -35,11 +63,6 @@ const X = ({ className = 'w-5 h-5' }) => (
     <path d="m6 6 12 12" />
   </svg>
 );
-
-const MAPS_URL = 'https://maps.app.goo.gl/NZmSRjJyxexiXQj56?g_st=atm';
-const SCHOOL_EMAIL = 'bubesecondaryschool@gmail.com';
-const DIRECTOR_EMAIL = 'mustafakasim0011@gmail.com';
-const DIRECTOR_PHONE = '+251936701400';
 
 const translations = {
   en: {
@@ -142,9 +165,62 @@ function LanguageProvider({ children }) {
 
 const useLanguage = () => useContext(LanguageContext);
 
-// Navbar with strict page-view switching and EN / OM switcher
+// Ensures fonts, Tailwind fallback, and reset rules exist once without duplicating nodes.
+function ensureDocumentAssets() {
+  try {
+    if (!document.getElementById('bube-fonts')) {
+      const fontLink = document.createElement('link');
+      fontLink.id = 'bube-fonts';
+      fontLink.rel = 'stylesheet';
+      fontLink.href = FONT_STYLESHEET_URL;
+      document.head.appendChild(fontLink);
+    }
+
+    if (!document.getElementById('tailwind-cdn')) {
+      const script = document.createElement('script');
+      script.id = 'tailwind-cdn';
+      script.src = TAILWIND_CDN_URL;
+      document.head.appendChild(script);
+    }
+
+    if (!document.getElementById('bube-reset-style')) {
+      const style = document.createElement('style');
+      style.id = 'bube-reset-style';
+      style.textContent = RESET_CSS;
+      document.head.appendChild(style);
+    }
+  } catch {
+    // Ignore DOM errors in non-browser contexts.
+  }
+}
+
+function LanguageToggle() {
+  const { lang, setLang } = useLanguage();
+  return (
+    <div
+      className="inline-flex items-center border border-[#1B4332]/25 rounded overflow-hidden text-xs font-medium"
+      role="group"
+      aria-label="Language switcher"
+    >
+      {(['en', 'om']).map((code) => (
+        <button
+          key={code}
+          onClick={() => setLang(code)}
+          className={`px-2.5 py-1 transition-colors uppercase ${
+            lang === code
+              ? 'bg-[#1B4332] text-[#FAF8F3]'
+              : 'bg-transparent text-[#1B4332] hover:bg-[#1B4332]/5'
+          }`}
+        >
+          {code}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Navbar({ activePage, onNavigate }) {
-  const { lang, setLang, t } = useLanguage();
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const links = [
@@ -170,57 +246,26 @@ function Navbar({ activePage, onNavigate }) {
           {t.schoolShort}
         </button>
 
-        {/* Desktop links */}
         <nav className="hidden md:flex items-center gap-6" aria-label="Primary">
-          {links.map((link) => {
-            const isActive = activePage === link.id;
-            return (
-              <button
-                key={link.id}
-                onClick={() => handleSelect(link.id)}
-                className={`text-sm pb-1 transition-colors border-b-2 ${
-                  isActive
-                    ? 'text-[#1B4332] font-semibold border-[#C89B3C]'
-                    : 'text-[#1F2933]/80 border-transparent hover:text-[#1B4332]'
-                }`}
-              >
-                {link.label}
-              </button>
-            );
-          })}
+          {links.map((link) => (
+            <button
+              key={link.id}
+              onClick={() => handleSelect(link.id)}
+              className={`text-sm pb-1 transition-colors border-b-2 ${
+                activePage === link.id
+                  ? 'text-[#1B4332] font-semibold border-[#C89B3C]'
+                  : 'text-[#1F2933]/80 border-transparent hover:text-[#1B4332]'
+              }`}
+            >
+              {link.label}
+            </button>
+          ))}
         </nav>
 
-        {/* Language switcher + Mobile menu button */}
         <div className="flex items-center gap-3">
-          <div
-            className="inline-flex items-center border border-[#1B4332]/25 rounded overflow-hidden text-xs font-medium"
-            role="group"
-            aria-label="Language switcher"
-          >
-            <button
-              onClick={() => setLang('en')}
-              className={`px-2.5 py-1 transition-colors ${
-                lang === 'en'
-                  ? 'bg-[#1B4332] text-[#FAF8F3]'
-                  : 'bg-transparent text-[#1B4332] hover:bg-[#1B4332]/5'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              onClick={() => setLang('om')}
-              className={`px-2.5 py-1 transition-colors ${
-                lang === 'om'
-                  ? 'bg-[#1B4332] text-[#FAF8F3]'
-                  : 'bg-transparent text-[#1B4332] hover:bg-[#1B4332]/5'
-              }`}
-            >
-              OM
-            </button>
-          </div>
-
+          <LanguageToggle />
           <button
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => setMenuOpen((prev) => !prev)}
             className="md:hidden p-1.5 text-[#1B4332]"
             aria-label="Toggle menu"
           >
@@ -229,281 +274,189 @@ function Navbar({ activePage, onNavigate }) {
         </div>
       </div>
 
-      {/* Mobile navigation dropdown */}
       {menuOpen && (
         <nav className="md:hidden border-t border-[#C89B3C]/25 bg-[#FAF8F3] px-4 py-3 space-y-1">
-          {links.map((link) => {
-            const isActive = activePage === link.id;
-            return (
-              <button
-                key={link.id}
-                onClick={() => handleSelect(link.id)}
-                className={`block w-full text-left py-2 text-sm px-2 rounded ${
-                  isActive
-                    ? 'text-[#1B4332] font-semibold bg-[#1B4332]/5 border-l-2 border-[#C89B3C]'
-                    : 'text-[#1F2933] hover:text-[#1B4332]'
-                }`}
-              >
-                {link.label}
-              </button>
-            );
-          })}
+          {links.map((link) => (
+            <button
+              key={link.id}
+              onClick={() => handleSelect(link.id)}
+              className={`block w-full text-left py-2 text-sm px-2 rounded ${
+                activePage === link.id
+                  ? 'text-[#1B4332] font-semibold bg-[#1B4332]/5 border-l-2 border-[#C89B3C]'
+                  : 'text-[#1F2933] hover:text-[#1B4332]'
+              }`}
+            >
+              {link.label}
+            </button>
+          ))}
         </nav>
       )}
     </header>
   );
 }
 
-// Main content — renders ONLY the active page view
+function SectionHeading({ title }) {
+  return (
+    <>
+      <h1
+        className="text-3xl sm:text-4xl font-semibold text-[#1B4332] mb-6"
+        style={{ fontFamily: "'Lora', Georgia, serif" }}
+      >
+        {title}
+      </h1>
+      <div className="w-16 h-[2px] bg-[#C89B3C] mb-8" />
+    </>
+  );
+}
+
+function HomeView({ t, onNavigate }) {
+  return (
+    <section className="py-20 sm:py-28">
+      <h1
+        className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#1B4332] leading-tight"
+        style={{ fontFamily: "'Lora', Georgia, serif" }}
+      >
+        {t.schoolFull}
+      </h1>
+      <div className="w-16 h-[2px] bg-[#C89B3C] my-8" />
+      <blockquote
+        className="text-lg sm:text-2xl text-[#1F2933] leading-relaxed italic max-w-2xl"
+        style={{ fontFamily: "'Lora', Georgia, serif" }}
+      >
+        “{t.home.principle}”
+      </blockquote>
+      <div className="mt-10 flex flex-wrap items-center gap-3">
+        <button
+          onClick={() => onNavigate('about')}
+          className="px-5 py-2.5 bg-[#1B4332] text-[#FAF8F3] text-sm font-medium rounded hover:bg-[#163628] transition-colors"
+        >
+          {t.home.aboutCta}
+        </button>
+        <button
+          onClick={() => onNavigate('vision-mission')}
+          className="px-5 py-2.5 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
+        >
+          {t.home.visionMissionCta}
+        </button>
+        <button
+          onClick={() => onNavigate('contact')}
+          className="px-5 py-2.5 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
+        >
+          {t.home.contactCta}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function AboutView({ t }) {
+  return (
+    <section className="py-16 sm:py-24">
+      <SectionHeading title={t.about.title} />
+      <div className="space-y-4 text-base text-[#1F2933]/90 leading-7 max-w-2xl">
+        <p>{t.about.p1}</p>
+        <p>{t.about.p2}</p>
+      </div>
+      <div className="mt-10 pt-6 border-t border-[#C89B3C]/35 max-w-2xl">
+        <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">
+          {t.about.directorLabel}
+        </p>
+        <p
+          className="text-xl font-semibold text-[#1B4332] mt-1"
+          style={{ fontFamily: "'Lora', Georgia, serif" }}
+        >
+          {t.about.directorName}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function VisionMissionView({ t }) {
+  const cards = [
+    { title: t.visionMission.missionTitle, text: t.visionMission.missionText },
+    { title: t.visionMission.visionTitle, text: t.visionMission.visionText },
+  ];
+
+  return (
+    <section className="py-16 sm:py-24">
+      <SectionHeading title={t.visionMission.title} />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+        {cards.map((card) => (
+          <div key={card.title} className="border border-[#C89B3C]/40 rounded p-6 bg-[#FAF8F3]">
+            <h2
+              className="text-xl font-semibold text-[#1B4332] pb-2 mb-3 border-b border-[#C89B3C]/40"
+              style={{ fontFamily: "'Lora', Georgia, serif" }}
+            >
+              {card.title}
+            </h2>
+            <p className="text-base text-[#1F2933]/90 leading-7">{card.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ContactView({ t }) {
+  const contacts = [
+    { icon: Mail, label: t.contact.schoolEmailLabel, href: `mailto:${SCHOOL_EMAIL}`, value: SCHOOL_EMAIL, breakAll: true },
+    { icon: Mail, label: t.contact.directorEmailLabel, href: `mailto:${DIRECTOR_EMAIL}`, value: DIRECTOR_EMAIL, breakAll: true },
+    { icon: Phone, label: t.contact.directorPhoneLabel, href: `tel:${DIRECTOR_PHONE}`, value: DIRECTOR_PHONE, breakAll: false },
+  ];
+
+  return (
+    <section className="py-16 sm:py-24">
+      <SectionHeading title={t.contact.title} />
+      <div className="space-y-6 max-w-2xl">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium mb-1">
+            {t.contact.addressLabel}
+          </p>
+          <p className="text-base text-[#1F2933]">{t.contact.addressValue}</p>
+          <a
+            href={MAPS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-2 px-4 py-2 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
+          >
+            <MapPin className="w-4 h-4" />
+            {t.contact.locateBtn}
+          </a>
+        </div>
+
+        <div className="pt-5 border-t border-[#C89B3C]/30 space-y-4">
+          {contacts.map(({ icon: Icon, label, href, value, breakAll }) => (
+            <div key={label} className="flex items-start gap-3">
+              <Icon className="w-4 h-4 text-[#1B4332] mt-1 shrink-0" />
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">{label}</p>
+                <a
+                  href={href}
+                  className={`text-base text-[#1B4332] hover:underline ${breakAll ? 'break-all' : ''}`}
+                >
+                  {value}
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function WebsiteContent() {
   const { t } = useLanguage();
   const [activePage, setActivePage] = useState('home');
 
+  useEffect(() => {
+    ensureDocumentAssets();
+  }, []);
+
   const navigate = (page) => {
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    const link = document.createElement('link');
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap';
-    link.rel = 'stylesheet';
-    document.head.appendChild(link);
-
-    // Ensure Tailwind CSS is loaded even if index.html wasn't updated
-    let tailwindScript = document.getElementById('tailwind-cdn');
-    if (!tailwindScript) {
-      tailwindScript = document.createElement('script');
-      tailwindScript.id = 'tailwind-cdn';
-      tailwindScript.src = 'https://cdn.tailwindcss.com';
-      document.head.appendChild(tailwindScript);
-    }
-
-    // Override default Vite dark-theme styles from index.css
-    const resetStyle = document.createElement('style');
-    resetStyle.id = 'bube-reset-style';
-    resetStyle.textContent = `
-      html, body, #root {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        min-height: 100vh !important;
-        background-color: #FAF8F3 !important;
-        color: #1F2933 !important;
-        text-align: left !important;
-      }
-      button {
-        background-color: transparent;
-        border: none;
-        padding: 0;
-        color: inherit;
-        cursor: pointer;
-      }
-    `;
-    document.head.appendChild(resetStyle);
-
-    return () => {
-      document.head.removeChild(link);
-      if (resetStyle.parentNode) resetStyle.parentNode.removeChild(resetStyle);
-    };
-  }, []);
-
-  const renderPage = () => {
-    switch (activePage) {
-      case 'about':
-        return (
-          <section className="py-16 sm:py-24">
-            <h1
-              className="text-3xl sm:text-4xl font-semibold text-[#1B4332] mb-6"
-              style={{ fontFamily: "'Lora', Georgia, serif" }}
-            >
-              {t.about.title}
-            </h1>
-
-            <div className="w-16 h-[2px] bg-[#C89B3C] mb-8" />
-
-            <div className="space-y-4 text-base text-[#1F2933]/90 leading-7 max-w-2xl">
-              <p>{t.about.p1}</p>
-              <p>{t.about.p2}</p>
-            </div>
-
-            <div className="mt-10 pt-6 border-t border-[#C89B3C]/35 max-w-2xl">
-              <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">
-                {t.about.directorLabel}
-              </p>
-              <p
-                className="text-xl font-semibold text-[#1B4332] mt-1"
-                style={{ fontFamily: "'Lora', Georgia, serif" }}
-              >
-                {t.about.directorName}
-              </p>
-            </div>
-          </section>
-        );
-
-      case 'vision-mission':
-        return (
-          <section className="py-16 sm:py-24">
-            <h1
-              className="text-3xl sm:text-4xl font-semibold text-[#1B4332] mb-6"
-              style={{ fontFamily: "'Lora', Georgia, serif" }}
-            >
-              {t.visionMission.title}
-            </h1>
-
-            <div className="w-16 h-[2px] bg-[#C89B3C] mb-8" />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-              <div className="border border-[#C89B3C]/40 rounded p-6 bg-[#FAF8F3]">
-                <h2
-                  className="text-xl font-semibold text-[#1B4332] pb-2 mb-3 border-b border-[#C89B3C]/40"
-                  style={{ fontFamily: "'Lora', Georgia, serif" }}
-                >
-                  {t.visionMission.missionTitle}
-                </h2>
-                <p className="text-base text-[#1F2933]/90 leading-7">
-                  {t.visionMission.missionText}
-                </p>
-              </div>
-
-              <div className="border border-[#C89B3C]/40 rounded p-6 bg-[#FAF8F3]">
-                <h2
-                  className="text-xl font-semibold text-[#1B4332] pb-2 mb-3 border-b border-[#C89B3C]/40"
-                  style={{ fontFamily: "'Lora', Georgia, serif" }}
-                >
-                  {t.visionMission.visionTitle}
-                </h2>
-                <p className="text-base text-[#1F2933]/90 leading-7">
-                  {t.visionMission.visionText}
-                </p>
-              </div>
-            </div>
-          </section>
-        );
-
-      case 'contact':
-        return (
-          <section className="py-16 sm:py-24">
-            <h1
-              className="text-3xl sm:text-4xl font-semibold text-[#1B4332] mb-6"
-              style={{ fontFamily: "'Lora', Georgia, serif" }}
-            >
-              {t.contact.title}
-            </h1>
-
-            <div className="w-16 h-[2px] bg-[#C89B3C] mb-8" />
-
-            <div className="space-y-6 max-w-2xl">
-              <div>
-                <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium mb-1">
-                  {t.contact.addressLabel}
-                </p>
-                <p className="text-base text-[#1F2933]">{t.contact.addressValue}</p>
-                <a
-                  href={MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-2 px-4 py-2 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
-                >
-                  <MapPin className="w-4 h-4" />
-                  {t.contact.locateBtn}
-                </a>
-              </div>
-
-              <div className="pt-5 border-t border-[#C89B3C]/30 space-y-4">
-                <div className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 text-[#1B4332] mt-1 shrink-0" />
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">
-                      {t.contact.schoolEmailLabel}
-                    </p>
-                    <a
-                      href={`mailto:${SCHOOL_EMAIL}`}
-                      className="text-base text-[#1B4332] hover:underline break-all"
-                    >
-                      {SCHOOL_EMAIL}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 text-[#1B4332] mt-1 shrink-0" />
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">
-                      {t.contact.directorEmailLabel}
-                    </p>
-                    <a
-                      href={`mailto:${DIRECTOR_EMAIL}`}
-                      className="text-base text-[#1B4332] hover:underline break-all"
-                    >
-                      {DIRECTOR_EMAIL}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Phone className="w-4 h-4 text-[#1B4332] mt-1 shrink-0" />
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-[#C89B3C] font-medium">
-                      {t.contact.directorPhoneLabel}
-                    </p>
-                    <a
-                      href={`tel:${DIRECTOR_PHONE}`}
-                      className="text-base text-[#1B4332] hover:underline"
-                    >
-                      {DIRECTOR_PHONE}
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        );
-
-      case 'home':
-      default:
-        return (
-          <section className="py-20 sm:py-28">
-            <h1
-              className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#1B4332] leading-tight"
-              style={{ fontFamily: "'Lora', Georgia, serif" }}
-            >
-              {t.schoolFull}
-            </h1>
-
-            <div className="w-16 h-[2px] bg-[#C89B3C] my-8" />
-
-            <blockquote
-              className="text-lg sm:text-2xl text-[#1F2933] leading-relaxed italic max-w-2xl"
-              style={{ fontFamily: "'Lora', Georgia, serif" }}
-            >
-              “{t.home.principle}”
-            </blockquote>
-
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => navigate('about')}
-                className="px-5 py-2.5 bg-[#1B4332] text-[#FAF8F3] text-sm font-medium rounded hover:bg-[#163628] transition-colors"
-              >
-                {t.home.aboutCta}
-              </button>
-              <button
-                onClick={() => navigate('vision-mission')}
-                className="px-5 py-2.5 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
-              >
-                {t.home.visionMissionCta}
-              </button>
-              <button
-                onClick={() => navigate('contact')}
-                className="px-5 py-2.5 border border-[#1B4332] text-[#1B4332] text-sm font-medium rounded hover:bg-[#1B4332] hover:text-[#FAF8F3] transition-colors"
-              >
-                {t.home.contactCta}
-              </button>
-            </div>
-          </section>
-        );
-    }
   };
 
   return (
@@ -514,7 +467,10 @@ function WebsiteContent() {
       <Navbar activePage={activePage} onNavigate={navigate} />
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6">
-        {renderPage()}
+        {activePage === 'about' && <AboutView t={t} />}
+        {activePage === 'vision-mission' && <VisionMissionView t={t} />}
+        {activePage === 'contact' && <ContactView t={t} />}
+        {activePage === 'home' && <HomeView t={t} onNavigate={navigate} />}
       </main>
 
       <footer className="border-t border-[#C89B3C]/35 py-6">
